@@ -1440,6 +1440,10 @@
     function buildChrome() {
         var s = svg.querySelector('#header .subtitle');
         renderTopTitle();
+        // boot may have restored the 八邑 mode from localStorage: the SVG header is
+        // baked with 「汕」, so sync the on-screen glyph (and the burnt-in one) to
+        // the restored variant before the reader sees the bar.
+        syncTitleGlyph();
         tbSub.textContent = s ? s.textContent : '';
         // the drawer is the page's whole control panel now, not just the legend; its
         // label and section titles come from the build ({{COPY:…}} tokens)
