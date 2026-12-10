@@ -149,11 +149,11 @@ svg{font-family:'LiTC','TW-MOE-Li','LiSu','STLiti','隶书','PingFang SC','Micro
 <g class="site" data-name="惠来站" data-type="station" data-county="惠来" data-home="揭陽惠來" data-sites="[{&quot;type&quot;:&quot;station&quot;,&quot;name&quot;:&quot;惠来站&quot;,&quot;display&quot;:&quot;惠來站&quot;,&quot;platforms&quot;:2,&quot;tracks&quot;:6}]" transform="translate(375.9 728.8)"><g class="mk"><use href="#ico-station" transform="scale(0.160000) translate(-50 -50)"/></g></g>
 </g>
 <g id="labels">
-<text x="278.3" y="415.2" text-anchor="middle" class="label" style="font-size:35px">揭陽</text>
+<text x="327.2" y="405.1" text-anchor="middle" class="label" style="font-size:35px">揭陽</text>
 <text x="687.4" y="258.7" text-anchor="middle" class="label stacked" style="font-size:35px">饒平</text>
 <text x="277.0" y="570.2" text-anchor="middle" class="label" style="font-size:35px">普寧</text>
 <text x="558.6" y="309.2" text-anchor="middle" class="label stacked" style="font-size:35px">潮安</text>
-<text x="474.6" y="572.5" text-anchor="middle" class="label" style="font-size:35px">潮陽</text>
+<text x="448.4" y="572.5" text-anchor="middle" class="label stacked" style="font-size:35px">潮陽</text>
 <text x="311.6" y="715.1" text-anchor="middle" class="label" style="font-size:35px">惠來</text>
 <text x="631.0" y="450.1" text-anchor="middle" class="label stacked" style="font-size:35px">澄海</text>
 <text x="798.8" y="480.2" text-anchor="middle" class="label" style="font-size:20px">南澳</text>
