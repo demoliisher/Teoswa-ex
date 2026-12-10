@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1133 1008" data-canvas-w="1133" data-canvas-h="843" data-map-h="800">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1171 1008" data-canvas-w="1171" data-canvas-h="843" data-map-h="800">
 <style>
 svg{font-family:'LiTC','TW-MOE-Li','LiSu','STLiti','隶书','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;}
 .legend-title{font-size:26px;font-weight:700;fill:#111;}
@@ -10,8 +10,8 @@ text.legend-band.mark.dark{fill:#111;}
 text.legend-credit{font-size:15px;fill:#666;font-family:'Segoe UI','Arial','Helvetica',sans-serif;}
 </style>
 <g id="legend">
-<text class="legend-title" x="947.649" y="197.72">圖例</text>
-<g id="legend-rows" transform="translate(947.649 229.72)">
+<text class="legend-title" x="985.497" y="197.72">圖例</text>
+<g id="legend-rows" transform="translate(985.497 229.72)">
 <rect class="lg-frame" x="0" y="0" width="125.1" height="276" fill="none" stroke="#111" stroke-width="1"/>
 <g class="lg-row" data-lg-group="level" transform="translate(0 0)">
 <rect x="0" y="0" width="46" height="46" fill="none" stroke="none"/>

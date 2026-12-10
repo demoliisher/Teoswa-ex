@@ -415,6 +415,21 @@ a.gh svg{
     font-weight: 700;
     white-space: nowrap;
 }
+/* The title's second glyph is the map switch. The bar itself is a transparent
+   sticker (pointer-events:none), so the glyph opts back in; the underline is the
+   affordance that appears on approach. */
+#topbar .tb-title-switch{
+    pointer-events: auto;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color .15s, border-color .15s;
+}
+#topbar .tb-title-switch:hover,
+#topbar .tb-title-switch:focus-visible{
+    color: #D23B4E;
+    border-bottom-color: currentColor;
+    outline: none;
+}
 #topbar .tb-sub{
     font-size: 22px;
     line-height: 26px;
@@ -664,7 +679,7 @@ html[data-narrow] body > svg{
     /* the pane keeps the whole free height (a big gesture surface); the drawing
        centres in it with the default `xMidYMid` (narrow mode removes any
        `preserveAspectRatio`), so the spare height falls above the legend drawer and
-       三甲 stays off it. */
+       the drawing stays off it. */
     flex: 1 1 auto;
     height: auto;
     min-height: 0;

@@ -5,7 +5,8 @@
     var FILE_NAME = '潮汕制霸.png';
     var VIEW_BOX = null;
     var MARGIN = 6;
-    var MAP_URL = 'assets/svg/map.svg';   // the drawing: an asset, fetch-injected
+    var MAP_URL = 'assets/svg/map.svg';   // today's counties: an asset, fetch-injected
+    var MAP_BAYI_URL = 'assets/svg/map-bayi.svg';  // the 潮州八邑 variant, same projection
     var RAIL_URL = 'assets/rail-data.json';   // the rail tables (data, not a script)
     var LEGEND_URL = 'assets/svg/legend.svg';   // the legend: drawer source + shot artwork
 
@@ -14,7 +15,15 @@
     // map DOM refs are filled by initMap() once boot() has injected map.svg
     var svg = null;
     var regionsGroup = null;
+    var labelsGroup = null;
     var regionPaths = [];
+    // The title's second glyph switches the map. Both drawings are fetched up front
+    // so a click only swaps two <g> bodies: every other layer and all state stay put.
+    var mapTexts = {};
+    var mapVariant = 'now';             // 'now' | 'bayi'
+    var titleSwitch = null;            // the <tspan> in the burnt-in SVG header
+    var tbSwitch = null;               // its twin in the on-screen title bar
+    var MAP_KEY = STORE_KEY + ':map';
     var scoreText = null;
     var popup = doc.getElementById('level-popup');
     var popupTitle = popup.querySelector('h2');
@@ -87,7 +96,7 @@
     // notice) is filled in by the build from config.json's writing system and its
     // html.copy overrides — see wording.py. The shell's static wording arrives as
     // {{COPY:<key>}} tokens in index.html, so nothing here is a hardcoded string.
-    var COPY = {"drawer_label": "控制面板", "legend_title": "圖例", "layers_title": "開關", "rail_special_title": "鐵路特例", "tools_title": "功能", "reset": "重置", "save": "保存成圖片", "close": "關閉", "save_hint": "手機端可長按圖片保存", "score_prefix": "分數：", "home_prefix": "屬地：", "card_scales": "（{platforms}台{tracks}線）", "clear_label": "沒經過", "confirm_reset": "確定要重置所有行政區與站點標記嗎？", "map_load_failed": "地圖加載失敗", "map_load_hint": "：請通過 http(s) 訪問本站，或以 Chrome/Edge 打開本地文件。", "fetch_unavailable": "fetch 不可用", "legend_note_outer": "今屬他市", "transport_title": "民用運輸機場 + 客運火車站", "transport_count_suffix": "個標註點", "transport_title_open": "（", "transport_title_close": "）"};
+    var COPY = {"drawer_label": "控制面板", "legend_title": "圖例", "layers_title": "開關", "rail_special_title": "鐵路特例", "tools_title": "功能", "reset": "重置", "save": "保存成圖片", "close": "關閉", "save_hint": "手機端可長按圖片保存", "score_prefix": "分數：", "home_prefix": "屬地：", "card_scales": "（{platforms}台{tracks}線）", "clear_label": "沒經過", "confirm_reset": "確定要重置所有行政區與站點標記嗎？", "map_load_failed": "地圖加載失敗", "map_load_hint": "：請通過 http(s) 訪問本站，或以 Chrome/Edge 打開本地文件。", "map_switch_hint": "切換地圖：汕 — 今日行政區；州 — 潮州八邑", "fetch_unavailable": "fetch 不可用", "legend_note_outer": "今屬他市", "transport_title": "民用運輸機場 + 客運火車站", "transport_count_suffix": "個標註點", "transport_title_open": "（", "transport_title_close": "）"};
     var exportFonts = Promise.resolve(''); // resolves to <style> body ('' when none)
     function loadExportFonts() {
         if (!window.fetch) return; // export falls back to system fonts
@@ -125,33 +134,43 @@
     // shot's, instead of costing the whole page.
     function boot() {
         if (!window.fetch) { failMap(COPY.fetch_unavailable); return; }
-        var mapReq = fetch(MAP_URL).then(function (r) {
-            if (!r.ok) throw new Error('map fetch ' + r.status);
-            return r.text();
-        });
+        function mapText(url, label) {
+            return fetch(url).then(function (r) {
+                if (!r.ok) throw new Error(label + ' fetch ' + r.status);
+                return r.text();
+            });
+        }
+        var nowReq = mapText(MAP_URL, 'map');
+        // The second drawing is optional at boot: a fetch failure still leaves the
+        // today map working, with the switch simply doing nothing.
+        var bayiReq = mapText(MAP_BAYI_URL, 'map-bayi').catch(function () { return null; });
         var railReq = fetch(RAIL_URL)
             .then(function (r) { return r.ok ? r.json() : null; })
             .catch(function () { return null; });
         var legendReq = fetch(LEGEND_URL)
             .then(function (r) { return r.ok ? r.text() : null; })
             .catch(function () { return null; });
-        Promise.all([mapReq, railReq, legendReq])
+        Promise.all([nowReq, bayiReq, railReq, legendReq])
             .then(function (res) {
-                if (res[1]) {
-                    RAIL_DATA = res[1];
+                mapTexts = {now: res[0], bayi: res[1]};
+                if (res[2]) {
+                    RAIL_DATA = res[2];
                     window.RAIL_DATA = RAIL_DATA;   // handle for tools / tests
                 }
-                if (res[2]) {
+                if (res[3]) {
                     // Imported into *this* document: the fragment's <use> symbols
                     // resolve against the injected map's <defs>, and its style element
                     // is what the shot splices next to the map's own.
                     try {
-                        var parsed = new DOMParser().parseFromString(res[2], 'image/svg+xml');
+                        var parsed = new DOMParser().parseFromString(res[3], 'image/svg+xml');
                         legendRoot = doc.importNode(parsed.documentElement, true);
                         window.LEGEND_ROOT = legendRoot;   // handle for tools / tests
                     } catch (e) { legendRoot = null; }
                 }
-                doc.body.insertAdjacentHTML('afterbegin', res[0]);
+                var saved = null;
+                try { saved = localStorage.getItem(MAP_KEY); } catch (e) {}
+                mapVariant = (saved === 'bayi' && mapTexts.bayi) ? 'bayi' : 'now';
+                doc.body.insertAdjacentHTML('afterbegin', mapTexts[mapVariant]);
                 var el = doc.body.firstElementChild;
                 if (!el || el.tagName !== 'svg') throw new Error('map inject failed');
                 initMap(el);
@@ -172,12 +191,23 @@
     function initMap(el) {
         svg = el;
         regionsGroup = doc.getElementById('regions');
+        labelsGroup = doc.getElementById('labels');
         regionPaths = Array.prototype.slice.call(regionsGroup.children);
         scoreText = doc.getElementById('score');
+        titleSwitch = doc.getElementById('title-switch');
         var vb = svg.getAttribute('viewBox').split(/\s+/).map(Number);
         VIEW_BOX = { w: vb[2], h: vb[3] };
 
         regionsGroup.addEventListener('click', onRegionClick);
+        if (titleSwitch) {
+            titleSwitch.addEventListener('click', onTitleSwitch);
+            titleSwitch.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onTitleSwitch(e);
+                }
+            });
+        }
         buildChrome();
         bindView();
         applyLevels();
@@ -1334,11 +1364,82 @@
         return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) >= 150;
     }
 
+    // ---- map variant switch: the title's second glyph ------------------------
+    // The on-screen title is HTML (the SVG header survives only for the export), so
+    // the clickable glyph exists in both places and the two stay in step. Switching
+    // replaces just the regions + labels groups of the live SVG: rivers, rails,
+    // station marks, score, zoom and popup state all survive the click.
+    function titleText() {
+        return (titleSwitch && titleSwitch.parentNode)
+            ? (titleSwitch.parentNode.textContent || '') : '';
+    }
+    function renderTopTitle() {
+        if (!tbTitle) return;
+        var text = titleText();
+        if (!text) { tbTitle.textContent = ''; tbSwitch = null; return; }
+        tbTitle.textContent = '';
+        var head = doc.createElement('span');
+        head.textContent = text.charAt(0);
+        var sw = doc.createElement('span');
+        sw.className = 'tb-title-switch';
+        sw.setAttribute('role', 'button');
+        sw.setAttribute('tabindex', '0');
+        sw.title = COPY.map_switch_hint || '';
+        sw.textContent = titleSwitch ? titleSwitch.textContent : text.charAt(1);
+        sw.addEventListener('click', onTitleSwitch);
+        sw.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTitleSwitch(e); }
+        });
+        var tail = doc.createElement('span');
+        tail.textContent = text.slice(2);
+        tbTitle.appendChild(head);
+        tbTitle.appendChild(sw);
+        tbTitle.appendChild(tail);
+        tbSwitch = sw;
+    }
+    function syncTitleGlyph() {
+        var glyph = mapVariant === 'bayi' ? '州' : '汕';
+        if (titleSwitch) titleSwitch.textContent = glyph;
+        if (tbSwitch) {
+            tbSwitch.textContent = glyph;
+            tbSwitch.title = COPY.map_switch_hint || '';
+        }
+    }
+    function onTitleSwitch(e) {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        setMapVariant(mapVariant === 'bayi' ? 'now' : 'bayi');
+    }
+    function replaceGroup(dest, src) {
+        if (!dest || !src) return;
+        while (dest.firstChild) dest.removeChild(dest.firstChild);
+        Array.prototype.forEach.call(src.childNodes, function (n) {
+            dest.appendChild(doc.importNode(n, true));
+        });
+    }
+    function setMapVariant(next) {
+        if (next === mapVariant || !mapTexts[next]) return;
+        var parsed;
+        try { parsed = new DOMParser().parseFromString(mapTexts[next], 'image/svg+xml'); }
+        catch (e) { return; }
+        var regions = parsed.querySelector('#regions');
+        var labels = parsed.querySelector('#labels');
+        if (!regions || !labels) return;
+        replaceGroup(regionsGroup, regions);
+        replaceGroup(labelsGroup, labels);
+        regionPaths = Array.prototype.slice.call(regionsGroup.children);
+        mapVariant = next;
+        syncTitleGlyph();
+        closePopup();
+        applyLevels();
+        updateScore();
+        siteBoxes = null;
+        try { localStorage.setItem(MAP_KEY, next); } catch (e) {}
+    }
+
     // ---- narrow-screen chrome: top bar + collapsible legend drawer --------
     function buildChrome() {
-        var t = svg.querySelector('#header .title');
         var s = svg.querySelector('#header .subtitle');
-        tbTitle.textContent = t ? t.textContent : '';
+        renderTopTitle();
         tbSub.textContent = s ? s.textContent : '';
         // the drawer is the page's whole control panel now, not just the legend; its
         // label and section titles come from the build ({{COPY:…}} tokens)
@@ -1557,9 +1658,17 @@
         });
     }
     function updateScore() {
-        var levels = getLevels().map(Number);
-        var sum = levels.reduce(function (a, b) { return a + b; }, 0);
-        var count = levels.filter(function (v) { return v > 0; }).length;
+        var sum = 0, count = 0;
+        regionPaths.forEach(function (p) {
+            var v = Number(p.getAttribute('level') || '0');
+            if (v <= 0) return;
+            // In the 八邑 variant one unit stands for several of today's counties;
+            // its mark scores once for each county it covers (data-weight in the SVG).
+            var weight = (mapVariant === 'bayi')
+                ? (parseInt(p.getAttribute('data-weight'), 10) || 1) : 1;
+            sum += v * weight;
+            count += 1;
+        });
         // station marks add their own points (出入 +3 / 換乘 +2 / 駛過 +1); stale keys
         // of a renamed station are ignored by walking the live markers instead
         var siteSum = 0, siteCount = 0;
